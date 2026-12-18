@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Barakallah fii Umrik, Bapak</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fraunces (Editorial Serif), Caveat (Handwriting), Plus Jakarta Sans (Clean Body) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        :root {
+            --paper: #FAF5EB;
+            --card-bg: #FFFDF8;
+            --forest: #2D4A3E;
+            --terracotta: #C85A32;
+            --mustard: #E09F3E;
+            --sage: #7A9E7E;
+            --ink: #2C2A25;
+        }
+
+        html, body {
+            height: 100dvh;
+            width: 100%;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: linear-gradient(180deg, #87CEEB 0%, #BFE7F8 45%, #EAF6FC 80%, #FFF8EE 100%);
+            color: var(--ink);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .font-display {
+            font-family: 'Fraunces', Georgia, serif;
+        }
+
+        .font-hand {
+            font-family: 'Caveat', cursive;
+        }
+
+        /* Sky Clouds Layer (Looping Left <-> Right) */
+        .clouds-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .svg-cloud {
+            position: absolute;
+            opacity: 0.78;
+            will-change: transform;
+        }
+
+        .cloud-ltr {
+            left: -240px;
+            animation: driftRight linear infinite;
+        }
+
+        .cloud-rtl {
+            right: -240px;
+            animation: driftLeft linear infinite;
+        }
+
+        @keyframes driftRight {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(calc(100vw + 480px)); }
+        }
+
+        @keyframes driftLeft {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(calc(-100vw - 480px)); }
+        }
+
+        /* Floating Organic SVG Balloons (Solid / Non-Transparent) */
+        .balloons-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+            overflow: hidden;
+        }
+
+        .svg-balloon {
+            position: absolute;
+            bottom: -150px;
+            opacity: 1;
+            animation: driftUp linear infinite;
+            will-change: transform;
+        }
+
+        @keyframes driftUp {
+            0% { transform: translateY(0) translateX(0) rotate(-3deg); }
+            25% { transform: translateY(-30vh) translateX(20px) rotate(4deg); }
+            50% { transform: translateY(-60vh) translateX(-16px) rotate(-4deg); }
+            75% { transform: translateY(-90vh) translateX(14px) rotate(3deg); }
+            100% { transform: translateY(-130vh) translateX(-8px) rotate(-2deg); }
+        }
+
+        /* Mini Side Polaroid Frames on Card 1 */
+        .side-polaroid {
+            background: #FFFDF8;
+            padding: 4px 4px 10px 4px;
+            border-radius: 6px;
+            box-shadow: 0 8px 18px -6px rgba(45, 74, 62, 0.25), 0 0 0 1px rgba(45, 74, 62, 0.1);
+            overflow: hidden;
+        }
+
+        /* Deck Stage */
+        .deck-stage {
+            position: relative;
+            width: 100%;
+            max-width: 440px;
+            height: min(630px, calc(100dvh - 48px));
+            min-height: 440px;
+            perspective: 1200px;
+        }
+
+        /* Individual Stacked Card */
+        .stack-card {
+            position: absolute;
+            inset: 0;
+            background: var(--card-bg);
+            border-radius: 14px;
+            padding: 16px 16px 20px 16px;
+            box-shadow:
+                0 20px 45px -12px rgba(45, 74, 62, 0.22),
+                0 4px 12px rgba(45, 74, 62, 0.08),
+                inset 0 0 0 1px rgba(45, 74, 62, 0.1);
+            transition:
+                transform 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 0.42s ease,
+                box-shadow 0.42s ease;
+            will-change: transform, opacity;
+            user-select: none;
+            display: flex;
+            flex-direction: column;
+            cursor: pointer;
+        }
+
+        .stack-card.is-scattered {
+            cursor: default;
+            box-shadow:
+                0 10px 24px -10px rgba(45, 74, 62, 0.18),
+                inset 0 0 0 1px rgba(45, 74, 62, 0.12);
+        }
+
+        /* Masking Tape Accent */
+        .masking-tape {
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%) rotate(-2deg);
+            width: 104px;
+            height: 24px;
+            background: rgba(224, 159, 62, 0.52);
+            border-left: 2px dashed rgba(255, 255, 255, 0.65);
+            border-right: 2px dashed rgba(255, 255, 255, 0.65);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.07);
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        /* Ruled Notebook Paper for Card 2 */
+        .notebook-inner {
+            background-color: #FFFDF8;
+            background-image: linear-gradient(to bottom, transparent 27px, rgba(122, 158, 126, 0.2) 28px);
+            background-size: 100% 28px;
+            border: 1px dashed rgba(45, 74, 62, 0.2);
+            border-radius: 8px;
+        }
+
+        .drop-cap::first-letter {
+            font-family: 'Fraunces', Georgia, serif;
+            float: left;
+            font-size: 2.6rem;
+            line-height: 0.85;
+            padding-right: 0.45rem;
+            padding-top: 0.18rem;
+            font-weight: 700;
+            color: var(--terracotta);
+        }
+
+        /* Subtle Custom Scrollbar for Letter Card on very small screens */
+        .card-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+        .card-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .card-scroll::-webkit-scrollbar-thumb {
+            background: rgba(45, 74, 62, 0.25);
+            border-radius: 99px;
+        }
+
+        /* Candle Flame & Smoke */
+        .candle-flame {
+            transform-origin: center bottom;
+            animation: flicker 0.16s infinite alternate ease-in-out;
+            transition: opacity 0.35s ease, transform 0.35s ease;
+        }
+        .candle-flame.out {
+            opacity: 0;
+            transform: scale(0.2) translateY(-8px);
+            animation: none;
+        }
+        @keyframes flicker {
+            0% { transform: scale(1) rotate(-2deg); }
+            100% { transform: scale(1.08, 0.92) rotate(2deg); }
+        }
+        .smoke-puff {
+            opacity: 0;
+            transform-origin: center;
+        }
+        .smoke-puff.rising {
+            animation: riseSmoke 1.7s ease-out forwards;
+        }
+        @keyframes riseSmoke {
+            0% { opacity: 0.8; transform: translateY(0) scale(0.8); }
+            50% { opacity: 0.45; transform: translateY(-20px) translateX(-4px) scale(1.5); }
+            100% { opacity: 0; transform: translateY(-44px) translateX(5px) scale(2.4); }
+        }
+
+        /* Mirror effect for front selfie camera */
+        .video-mirror {
+            transform: scaleX(-1);
+        }
+
+        /* Tactile Buttons */
+        .btn-forest {
+            background-color: var(--forest);
+            color: #FAF5EB;
+            transition: transform 0.18s ease, background-color 0.18s ease;
+            box-shadow: 0 6px 16px -4px rgba(45, 74, 62, 0.4);
+        }
+        .btn-forest:hover { background-color: #21382e; transform: translateY(-1px); }
+        .btn-forest:active { transform: translateY(0); }
+
+        .btn-terracotta {
+            background-color: var(--terracotta);
+            color: #FFFDF8;
+            transition: transform 0.18s ease, background-color 0.18s ease;
+            box-shadow: 0 6px 16px -4px rgba(200, 90, 50, 0.4);
+        }
+        .btn-terracotta:hover { background-color: #b04c28; transform: translateY(-1px); }
+        .btn-terracotta:active { transform: translateY(0); }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center relative px-4">
+
+    <!-- Looping Sky Clouds Background -->
+    <div id="clouds-layer" class="clouds-layer" aria-hidden="true"></div>
+
+    <!-- Floating Solid Balloons Background -->
+    <div id="balloons-layer" class="balloons-layer" aria-hidden="true"></div>
+
+    <!-- Main Centered Deck Area -->
+    <main class="relative z-10 w-full flex flex-col items-center justify-center gap-5">
+
+        <!-- Stacked Cards Container -->
+        <div id="deck-stage" class="deck-stage" aria-label="Tumpukan Kartu Ulang Tahun">
+
+            <!-- =========================================
+                 CARD 1: SAMPUL & FOTO POLAROID BAPAK
+                 ========================================= -->
+            <article class="stack-card" data-index="0">
+                <div class="masking-tape" aria-hidden="true"></div>
+
+                <!-- Center Photo + 4 Surrounding Mini Photo Slots -->
+                <div class="relative w-full flex-1 min-h-0 flex items-center justify-center">
+                    <!-- Main Center Polaroid Photo -->
+                    <div class="relative w-[78%] sm:w-[76%] h-full rounded-md overflow-hidden bg-[#EFE9DC] border border-[#2D4A3E]/12 flex items-center justify-center shadow-sm">
+                        <!-- [FOTO UTAMA] GANTI "foto-bapak.jpg" DENGAN NAMA FILE / LINK FOTO BAPAK -->
+                        <img id="bapak-photo" src="c:\Users\Yusuf\OneDrive\Documents\ultah bapa hermawan\1a.jpeg" alt="Foto Bapak"
+                             class="w-full h-full object-cover"
+                             onerror="this.classList.add('hidden'); document.getElementById('photo-fallback').classList.remove('hidden');">
+
+                        <!-- Illustrated SVG Fallback -->
+                        <div id="photo-fallback" class="hidden w-full h-full flex flex-col items-center justify-center p-6 text-center bg-[#F4EEE1]">
+                            <svg viewBox="0 0 120 120" class="w-20 h-20 text-[#2D4A3E]/75 mb-2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M60 18v10" />
+                                <path d="M54 22c3-4 9-4 12 0" />
+                                <path d="M28 66c0-20 16-34 32-38 16 4 32 18 32 38" fill="#E09F3E" fill-opacity="0.28"/>
+                                <rect x="22" y="66" width="76" height="34" rx="4" fill="#7A9E7E" fill-opacity="0.22"/>
+                                <path d="M50 100V82a10 10 0 0 1 20 0v18" fill="#FAF5EB"/>
+                                <circle cx="38" cy="82" r="4" fill="#C85A32" fill-opacity="0.6"/>
+                                <circle cx="82" cy="82" r="4" fill="#C85A32" fill-opacity="0.6"/>
+                            </svg>
+                            <p class="font-hand text-xl text-[#2D4A3E]">Bapak Hermawan</p>
+                        </div>
+                    </div>
+
+                    <!-- [FOTO 1 - KIRI ATAS] GANTI "foto-1.jpg" DENGAN NAMA FILE / LINK FOTO -->
+                    <div class="side-polaroid absolute top-2 -left-2 sm:-left-4 w-20 h-24 sm:w-24 sm:h-28 -rotate-6 z-10">
+                        <div class="w-full h-full bg-[#EFE9DC] rounded-sm overflow-hidden flex items-center justify-center">
+                            <img src="c:\Users\Yusuf\OneDrive\Documents\ultah bapa hermawan\1b.jpeg" alt="Foto Kenangan 1" class="w-full h-full object-cover"
+                                 onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+                            <span class="hidden text-xl">📷</span>
+                        </div>
+                    </div>
+
+                    <!-- [FOTO 2 - KIRI BAWAH] GANTI "foto-2.jpg" DENGAN NAMA FILE / LINK FOTO -->
+                    <div class="side-polaroid absolute bottom-3 -left-2 sm:-left-4 w-20 h-24 sm:w-24 sm:h-28 rotate-6 z-10">
+                        <div class="w-full h-full bg-[#EFE9DC] rounded-sm overflow-hidden flex items-center justify-center">
+                            <img src="c:\Users\Yusuf\OneDrive\Documents\ultah bapa hermawan\1d.jpeg" alt="Foto Kenangan 2" class="w-full h-full object-cover"
+                                 onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+                            <span class="hidden text-xl">✨</span>
+                        </div>
+                    </div>
+
+                    <!-- [FOTO 3 - KANAN ATAS] GANTI "foto-3.jpg" DENGAN NAMA FILE / LINK FOTO -->
+                    <div class="side-polaroid absolute top-2 -right-2 sm:-right-4 w-20 h-24 sm:w-24 sm:h-28 rotate-6 z-10">
+                        <div class="w-full h-full bg-[#EFE9DC] rounded-sm overflow-hidden flex items-center justify-center">
+                            <img src="c:\Users\Yusuf\OneDrive\Documents\ultah bapa hermawan\1e.jpeg" alt="Foto Kenangan 3" class="w-full h-full object-cover"
+                                 onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+                            <span class="hidden text-xl">🎈</span>
+                        </div>
+                    </div>
+
+                    <!-- [FOTO 4 - KANAN BAWAH] GANTI "foto-4.jpg" DENGAN NAMA FILE / LINK FOTO -->
+                    <div class="side-polaroid absolute bottom-3 -right-2 sm:-right-4 w-20 h-24 sm:w-24 sm:h-28 -rotate-6 z-10">
+                        <div class="w-full h-full bg-[#EFE9DC] rounded-sm overflow-hidden flex items-center justify-center">
+                            <img src="c:\Users\Yusuf\OneDrive\Documents\ultah bapa hermawan\1c.jpeg" alt="Foto Kenangan 4" class="w-full h-full object-cover"
+                                 onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+                            <span class="hidden text-xl">🎂</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Polaroid Bottom Caption -->
+                <div class="pt-4 pb-1 text-center space-y-1">
+                    <h1 class="font-display font-bold text-[#2D4A3E] leading-tight" style="font-size: clamp(1.45rem, 4.5vw, 1.85rem);">
+                        Barakallah fii Umrik, <span class="text-[#C85A32] italic">Bapak</span>
+                    </h1>
+                    <p class="text-xs sm:text-sm text-[#2C2A25]/75">
+                        Untuk Bapak Hermawan tercintahhh❤❤😊😁
+                    </p>
+                    <p class="font-hand text-xl text-[#C85A32] font-semibold pt-1">
+                        Klik kartu untuk lanjut →
+                    </p>
+                </div>
+            </article>
+
+            <!-- =========================================
+                 CARD 2: SURAT 3 PARAGRAF & DOA
+                 ========================================= -->
+            <article class="stack-card" data-index="1">
+                <div class="masking-tape" style="background: rgba(122, 158, 126, 0.5); transform: translateX(-50%) rotate(2deg);" aria-hidden="true"></div>
+
+                <div class="flex items-baseline justify-between mb-2 px-1 pt-1">
+                    <h2 class="font-display font-bold text-[#2D4A3E] text-lg sm:text-xl">
+                        Surat untuk Bapak
+                    </h2>
+                    <span class="font-hand text-lg text-[#C85A32] font-semibold">
+                        dibaca pelan~ yahh paaa hehehee😅😅
+                    </span>
+                </div>
+
+                <!-- Scrollable Notebook Inner Sheet -->
+                <div class="notebook-inner card-scroll flex-1 min-h-0 overflow-y-auto px-4 py-4 space-y-3.5 text-[13.5px] sm:text-[14.5px] leading-[24px] text-[#2C2A25] text-left">
+                    <p class="drop-cap">
+                    "barakallahu fii umrikk selamat ulang tahunn bapaaa, selamat bertambah usia hehehee, semoga dengan bertambahnya usia bapa hari ini bisa menjadi tekabulnya semua doa yang selalu bapa panjatkan, semoga bapa dan umii disehatkan selalu, dipanjangkan umurnya, dilancarkan rezekinya, dimudahkan segala urusannya, disabarkan selalu ketika ada santri yang nakall hehehee tapi aku gk nakal kan paa? hehehee, pokoknyaa doa baik untuk bapaa dan umii tercintahh ❤❤ hehehe",
+                    <p>
+                    "maaf yahh paa kalau telat ngucapinnya dan maaf juga cuman bisa ngucapin doang tanpa ada kadoo 😭😭 yahh pokoknyaa sehat selalu yahh paaa.",
+                    </p>
+                    <p>
+                    "dan semoga pondok romin bisa maju terus dan dilimpahkan rezekinyaa dilancarkan urusannya dan bisa berkembang jadi pondok tahfidz yang menduniaa aamiin.",
+                    </p>
+                    <p>
+                    "dan doakan aku juga yahh paa 😅😅 hehehe biar bisa main ke jogjaa udah kangen banget inii pen main ke jogja tapi waktu dan uangnya belum bisa bertemu pada waktu yang baikkk😭😭."
+                    </p>    
+                    </p>
+
+                    <div class="text-right pt-1 pr-1">
+                        <p class="font-hand text-2xl font-bold text-[#2D4A3E] leading-none">Aamiin ya Rabbal 'Alamin</p>
+                        <p class="font-hand text-lg text-[#C85A32]">— santri terganteng hehehee😅😅 </p>
+                    </div>
+                </div>
+
+                <p class="font-hand text-lg text-center text-[#7A9E7E] font-semibold mt-2.5">
+                    Klik kartu untuk lanjut →
+                </p>
+            </article>
+
+            <!-- =========================================
+                 CARD 3: KUE ULANG TAHUN INTERAKTIF
+                 ========================================= -->
+            <article class="stack-card" data-index="2">
+                <div class="masking-tape" style="background: rgba(200, 90, 50, 0.42); transform: translateX(-50%) rotate(-3deg);" aria-hidden="true"></div>
+
+                <div class="flex-1 flex flex-col items-center justify-center text-center px-2">
+                    <p class="font-hand text-2xl text-[#C85A32] font-semibold">tiup dulu paa...</p>
+                    <h2 class="font-display font-bold text-[#2D4A3E] text-2xl sm:text-3xl mb-2">
+                        Tiup Lilin Ulang Tahun
+                    </h2>
+                    <p id="cake-message" class="text-xs sm:text-sm text-[#2C2A25]/75 max-w-[270px] mb-4">
+                        ini kuee nyaa paa hehehee😅😅
+                    </p>
+
+                    <!-- SVG Birthday Cake -->
+                    <div class="relative inline-flex items-center justify-center mb-5 cursor-pointer select-none"
+                         onclick="event.stopPropagation(); blowCandles();" role="button" aria-label="Tiup Lilin">
+                        <svg viewBox="0 0 280 210" class="w-56 sm:w-64 h-auto overflow-visible">
+                            <ellipse cx="140" cy="188" rx="116" ry="15" fill="#2D4A3E" fill-opacity="0.1"/>
+                            <ellipse cx="140" cy="184" rx="108" ry="13" fill="#FFFDF8" stroke="#2D4A3E" stroke-width="2.5"/>
+
+                            <!-- Bottom Tier -->
+                            <rect x="48" y="124" width="184" height="56" rx="12" fill="#E09F3E" stroke="#2D4A3E" stroke-width="2.5"/>
+                            <path d="M48 152 Q 66 164 84 152 T 120 152 T 156 152 T 192 152 T 232 152" fill="none" stroke="#FFFDF8" stroke-width="4" stroke-linecap="round"/>
+
+                            <!-- Top Tier -->
+                            <rect x="74" y="80" width="132" height="48" rx="12" fill="#FAF5EB" stroke="#2D4A3E" stroke-width="2.5"/>
+                            <path d="M74 94 C 82 110, 96 108, 102 94 C 110 112, 126 112, 134 94 C 144 110, 158 112, 166 94 C 176 112, 192 110, 206 94 L 206 88 C 206 83 201 80 194 80 L 86 80 C 79 80 74 83 74 88 Z"
+                                  fill="#C85A32" stroke="#2D4A3E" stroke-width="2"/>
+
+                            <!-- 3 Candles -->
+                            <rect x="102" y="42" width="12" height="38" rx="3" fill="#7A9E7E" stroke="#2D4A3E" stroke-width="2"/>
+                            <line x1="108" y1="36" x2="108" y2="42" stroke="#2D4A3E" stroke-width="2"/>
+                            <circle class="smoke-puff" cx="108" cy="30" r="5" fill="#94a3b8"/>
+                            <path class="candle-flame" d="M108 14 C 101 24, 102 34, 108 35 C 114 34, 115 24, 108 14 Z" fill="#F59E0B" stroke="#C85A32" stroke-width="1"/>
+
+                            <rect x="134" y="34" width="12" height="46" rx="3" fill="#E09F3E" stroke="#2D4A3E" stroke-width="2"/>
+                            <line x1="140" y1="28" x2="140" y2="34" stroke="#2D4A3E" stroke-width="2"/>
+                            <circle class="smoke-puff" cx="140" cy="22" r="5" fill="#94a3b8"/>
+                            <path class="candle-flame" d="M140 4 C 132 15, 133 26, 140 27 C 147 26, 148 15, 140 4 Z" fill="#F59E0B" stroke="#C85A32" stroke-width="1"/>
+
+                            <rect x="166" y="42" width="12" height="38" rx="3" fill="#C85A32" stroke="#2D4A3E" stroke-width="2"/>
+                            <line x1="172" y1="36" x2="172" y2="42" stroke="#2D4A3E" stroke-width="2"/>
+                            <circle class="smoke-puff" cx="172" cy="30" r="5" fill="#94a3b8"/>
+                            <path class="candle-flame" d="M172 14 C 165 24, 166 34, 172 35 C 178 34, 179 24, 172 14 Z" fill="#F59E0B" stroke="#C85A32" stroke-width="1"/>
+                        </svg>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-center gap-2.5">
+                        <button id="blow-btn" onclick="event.stopPropagation(); blowCandles();"
+                                class="btn-terracotta px-7 py-2.5 rounded-full font-semibold text-sm cursor-pointer">
+                            💨 Tiup Lilin
+                        </button>
+                        <button id="relight-btn" onclick="event.stopPropagation(); relightCandles();"
+                                class="hidden border-2 border-[#2D4A3E] text-[#2D4A3E] hover:bg-[#2D4A3E] hover:text-[#FAF5EB] px-6 py-2 rounded-full font-semibold text-sm transition cursor-pointer">
+                            🔥 Nyalakan Lagi
+                        </button>
+                    </div>
+                </div>
+
+                <p class="font-hand text-lg text-center text-[#7A9E7E] font-semibold mt-1">
+                    Klik kartu untuk foto selfie →
+                </p>
+            </article>
+
+            <!-- =========================================
+                 CARD 4: PHOTO BOOTH SELFIE ULANG TAHUN
+                 ========================================= -->
+            <article class="stack-card" data-index="3">
+                <div class="masking-tape" style="background: rgba(224, 159, 62, 0.55); transform: translateX(-50%) rotate(1.5deg);" aria-hidden="true"></div>
+
+                <div class="text-center mb-2.5 pt-1">
+                    <h2 class="font-display font-bold text-[#2D4A3E] text-lg sm:text-xl leading-tight">
+                        Selfie Frame Ulang Tahun
+                    </h2>
+                    <p class="text-[11px] sm:text-xs text-[#2C2A25]/70">
+                        Abadikan senyum terbaik hari ini &amp; unduh hasilnya
+                    </p>
+                </div>
+
+                <!-- Camera / Captured Photo Box -->
+                <div class="relative w-full flex-1 min-h-0 rounded-lg overflow-hidden bg-[#EFE9DC] border-2 border-dashed border-[#2D4A3E]/25 flex items-center justify-center">
+                    <video id="camera-video" autoplay playsinline muted class="hidden w-full h-full object-cover video-mirror"></video>
+                    <canvas id="selfie-canvas" class="hidden w-full h-full object-cover"></canvas>
+
+                    <div id="camera-placeholder" class="flex flex-col items-center justify-center p-5 text-center">
+                        <span class="text-4xl mb-2">📸</span>
+                        <p class="font-display font-bold text-[#2D4A3E] text-base mb-1">Kamera Siap Dipakai</p>
+                        <p class="text-[#2C2A25]/65 text-xs max-w-[200px]">
+                            Tekan <strong>Nyalakan Kamera</strong> untuk mulai berfoto.
+                        </p>
+                    </div>
+
+                    <!-- Live Frame Overlay -->
+                    <div id="frame-overlay" class="pointer-events-none absolute inset-0 flex flex-col justify-between p-2.5 select-none">
+                        <div class="flex items-start justify-between">
+                            <span class="text-xl drop-shadow">🎈</span>
+                            <div class="bg-[#FFFDF8]/95 border-2 border-[#E09F3E] px-2.5 py-0.5 rounded-full shadow-sm">
+                                <p class="font-hand text-base font-bold text-[#2D4A3E] leading-none whitespace-nowrap">
+                                    Barakallah fii Umrik, Bapak!
+                                </p>
+                            </div>
+                            <span class="text-xl drop-shadow">🎉</span>
+                        </div>
+                        <div class="flex items-end justify-between">
+                            <span class="text-xl drop-shadow">🎂</span>
+                            <div class="bg-[#2D4A3E] text-[#FAF5EB] px-3 py-1 rounded-full shadow-sm">
+                                <p class="text-[10px] font-semibold tracking-wide whitespace-nowrap">
+                                    Sehat &amp; Berkah Selalu 🎉
+                                </p>
+                            </div>
+                            <span class="text-xl drop-shadow">✨</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Friendly Camera Error -->
+                <div id="camera-error" class="hidden mt-2 p-2 rounded-lg bg-[#C85A32]/12 border border-[#C85A32]/35 text-[#8a3f28] text-[11px] text-center"></div>
+
+                <!-- Selfie Controls -->
+                <div class="flex flex-wrap items-center justify-center gap-2 pt-3">
+                    <button id="start-cam-btn" onclick="event.stopPropagation(); startCamera();"
+                            class="btn-forest px-5 py-2.5 rounded-full font-semibold text-xs sm:text-sm cursor-pointer">
+                        📷 Nyalakan Kamera
+                    </button>
+                    <button id="snap-btn" onclick="event.stopPropagation(); takeSelfie();"
+                            class="hidden btn-terracotta px-6 py-2.5 rounded-full font-semibold text-xs sm:text-sm cursor-pointer">
+                        📸 Jepret Foto
+                    </button>
+                    <button id="download-btn" onclick="event.stopPropagation(); downloadSelfie();"
+                            class="hidden bg-[#7A9E7E] hover:bg-[#66886a] text-white px-5 py-2.5 rounded-full font-semibold text-xs sm:text-sm shadow transition cursor-pointer">
+                        ⬇️ Download Foto
+                    </button>
+                    <button id="retake-btn" onclick="event.stopPropagation(); retakeSelfie();"
+                            class="hidden border-2 border-[#2D4A3E] text-[#2D4A3E] hover:bg-[#2D4A3E] hover:text-[#FAF5EB] px-4 py-2 rounded-full font-semibold text-xs sm:text-sm transition cursor-pointer">
+                        🔄 Foto Ulang
+                    </button>
+                </div>
+            </article>
+
+            <!-- Subtle Reset Button (Only visible when all cards are scattered) -->
+            <button id="reset-pile-btn" onclick="resetPile()"
+                    class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-40 px-4 py-1.5 rounded-full bg-[#FFFDF8]/85 hover:bg-[#2D4A3E] text-[#2D4A3E]/80 hover:text-[#FAF5EB] border border-[#2D4A3E]/20 text-xs font-semibold tracking-wide backdrop-blur-sm transition cursor-pointer">
+                ↻ Susun Ulang
+            </button>
+
+        </div>
+
+    </main>
+
+    <!-- Hidden HTML5 Audio -->
+    <audio id="bg-music" loop preload="auto"></audio>
+
+    <!-- Minimal Floating Play/Stop Button (~44x44px, Bottom-Right) -->
+    <button id="music-toggle-btn" onclick="toggleAudioPlayback()" aria-label="Putar atau Hentikan Musik" title="Putar / Hentikan Musik"
+            class="fixed bottom-4 right-4 z-50 w-11 h-11 rounded-full bg-[#2D4A3E] text-[#FAF5EB] shadow-lg flex items-center justify-center hover:bg-[#C85A32] active:scale-95 transition cursor-pointer">
+        <svg id="icon-play" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4 ml-0.5">
+            <path d="M8 5.14v14l11-7-11-7z"/>
+        </svg>
+        <svg id="icon-stop" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-3.5 h-3.5 hidden">
+            <path d="M6 6h12v12H6z"/>
+        </svg>
+    </button>
+
+    <script>
+        /* ==========================================
+         * 1. BACKGROUND MUSIC (PLAY / STOP)
+         * ========================================== */
+        // [MUSIK LATAR] GANTI "lagu-ulang-tahun.mp3" DENGAN NAMA FILE MP3 / LINK LAGU ANDA
+        const MUSIC_URL = 'lagu.mp3';
+        const bgMusic = document.getElementById('bg-music');
+        const iconPlay = document.getElementById('icon-play');
+        const iconStop = document.getElementById('icon-stop');
+        let autoPlayAttempted = false;
+
+        if (bgMusic && MUSIC_URL) {
+            bgMusic.src = MUSIC_URL;
+        }
+
+        function updateMusicIcons(isPlaying) {
+            if (!iconPlay || !iconStop) return;
+            iconPlay.classList.toggle('hidden', isPlaying);
+            iconStop.classList.toggle('hidden', !isPlaying);
+        }
+
+        function tryAutoPlayOnce() {
+            if (autoPlayAttempted || !bgMusic) return;
+            autoPlayAttempted = true;
+            bgMusic.play()
+                .then(() => updateMusicIcons(true))
+                .catch(() => updateMusicIcons(false));
+        }
+
+        function toggleAudioPlayback() {
+            if (!bgMusic) return;
+            if (bgMusic.paused) {
+                bgMusic.play()
+                    .then(() => updateMusicIcons(true))
+                    .catch(() => updateMusicIcons(false));
+            } else {
+                bgMusic.pause();
+                updateMusicIcons(false);
+            }
+        }
+
+        /* ==========================================
+         * 2. LOOPING SKY CLOUDS & FLOATING BALLOONS
+         * ========================================== */
+        function createClouds() {
+            const layer = document.getElementById('clouds-layer');
+            if (!layer) return;
+
+            const cloudConfigs = [
+                { top: '6%',  size: 170, dur: 38, delay: -4,  dir: 'cloud-ltr' },
+                { top: '18%', size: 130, dur: 46, delay: -18, dir: 'cloud-rtl' },
+                { top: '34%', size: 200, dur: 52, delay: -10, dir: 'cloud-ltr' },
+                { top: '52%', size: 150, dur: 42, delay: -26, dir: 'cloud-rtl' },
+                { top: '68%', size: 185, dur: 48, delay: -6,  dir: 'cloud-ltr' },
+                { top: '80%', size: 140, dur: 40, delay: -22, dir: 'cloud-rtl' }
+            ];
+
+            cloudConfigs.forEach(cfg => {
+                const wrapper = document.createElement('div');
+                wrapper.className = `svg-cloud ${cfg.dir}`;
+                wrapper.style.top = cfg.top;
+                wrapper.style.width = `${cfg.size}px`;
+                wrapper.style.animationDuration = `${cfg.dur}s`;
+                wrapper.style.animationDelay = `${cfg.delay}s`;
+                wrapper.innerHTML = `
+                    <svg viewBox="0 0 200 80" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-auto drop-shadow-sm">
+                        <path d="M40 66H164C181.673 66 196 53.016 196 37C196 22.1 183.5 9.8 167.2 8.2C160.8 3.2 152.2 0 142.8 0C128.4 0 116 7.4 109.6 18.2C104.2 15.6 98 14 91.4 14C71.4 14 55 28.4 53.2 46.8C49 45.6 44.6 45 40 45C22.3 45 8 50.2 8 57C8 62.6 22.3 66 40 66Z" fill="#FFFFFF"/>
+                    </svg>
+                `;
+                layer.appendChild(wrapper);
+            });
+        }
+
+        function createBalloons() {
+            const layer = document.getElementById('balloons-layer');
+            if (!layer) return;
+
+            const colors = ['#E09F3E', '#C85A32', '#7A9E7E', '#F4A261', '#E76F51', '#2A9D8F', '#F9C74F'];
+            const total = 14;
+
+            for (let i = 0; i < total; i++) {
+                const color = colors[i % colors.length];
+                const left = (i * (100 / total) + Math.random() * 4) % 94;
+                const size = 34 + Math.random() * 24;
+                const duration = 12 + Math.random() * 10;
+                const delay = -(Math.random() * duration);
+
+                const el = document.createElement('div');
+                el.className = 'svg-balloon';
+                el.style.left = `${left}%`;
+                el.style.width = `${size}px`;
+                el.style.animationDuration = `${duration}s`;
+                el.style.animationDelay = `${delay}s`;
+                el.innerHTML = `
+                    <svg viewBox="0 0 60 110" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-auto">
+                        <ellipse cx="30" cy="34" rx="22" ry="27" fill="${color}"/>
+                        <ellipse cx="22" cy="24" rx="5" ry="9" transform="rotate(-18 22 24)" fill="rgba(255,255,255,0.4)"/>
+                        <polygon points="27,60 33,60 30,66" fill="${color}"/>
+                        <path d="M30 66 Q 24 80, 32 92 T 29 108" stroke="rgba(45,74,62,0.45)" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+                    </svg>
+                `;
+                layer.appendChild(el);
+            }
+        }
+
+        createClouds();
+        createBalloons();
+
+        /* ==========================================
+         * 3. STACKED CARD CAROUSEL & SCATTERED PILE
+         * ========================================== */
+        const cards = Array.from(document.querySelectorAll('.stack-card'));
+        const resetPileBtn = document.getElementById('reset-pile-btn');
+
+        const deckTransforms = [
+            'translate3d(0px, 0px, 0px) rotate(0deg) scale(1)',
+            'translate3d(12px, 9px, -18px) rotate(3deg) scale(0.955)',
+            'translate3d(-11px, 16px, -36px) rotate(-3.2deg) scale(0.91)',
+            'translate3d(7px, 22px, -54px) rotate(2deg) scale(0.865)'
+        ];
+
+        const scatterPresets = [
+            { x: -135, y: -42, rot: -24, scale: 0.78, opacity: 0.68 },
+            { x: 140,  y: 34,  rot: 22,  scale: 0.76, opacity: 0.64 },
+            { x: -118, y: 68,  rot: -17, scale: 0.75, opacity: 0.60 },
+            { x: 124,  y: -58, rot: 27,  scale: 0.74, opacity: 0.58 }
+        ];
+
+        let activeOrder = cards.map((_, i) => i);
+        let scatteredOrder = [];
+        let cameraStream = null;
+
+        function renderStack() {
+            const topCardIdx = activeOrder.length > 0 ? activeOrder[0] : null;
+
+            scatteredOrder.forEach((cardIdx, sIdx) => {
+                const card = cards[cardIdx];
+                const preset = scatterPresets[sIdx % scatterPresets.length];
+                card.classList.add('is-scattered');
+                card.style.zIndex = 1 + sIdx;
+                card.style.opacity = String(preset.opacity);
+                card.style.pointerEvents = 'none';
+                card.style.transform = `translate3d(${preset.x}px, ${preset.y}px, -80px) rotate(${preset.rot}deg) scale(${preset.scale})`;
+            });
+
+            activeOrder.forEach((cardIdx, pos) => {
+                const card = cards[cardIdx];
+                const isTop = cardIdx === topCardIdx;
+                card.classList.remove('is-scattered');
+                card.style.zIndex = 20 + (activeOrder.length - pos);
+                card.style.opacity = pos === 0 ? '1' : pos === 1 ? '0.94' : pos === 2 ? '0.87' : '0.8';
+                card.style.pointerEvents = isTop ? 'auto' : 'none';
+                card.style.transform = deckTransforms[Math.min(pos, deckTransforms.length - 1)];
+            });
+
+            resetPileBtn.classList.toggle('hidden', activeOrder.length > 0);
+
+            if (topCardIdx !== 3) {
+                stopCamera();
+            }
+        }
+
+        function scatterTopCard(cardIdx, dir) {
+            const card = cards[cardIdx];
+            card.style.transition = 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease';
+            card.style.transform = `translate3d(${dir * 260}px, -26px, 0px) rotate(${dir * 26}deg) scale(0.92)`;
+            card.style.opacity = '0.75';
+
+            activeOrder = activeOrder.filter(idx => idx !== cardIdx);
+            scatteredOrder.push(cardIdx);
+
+            setTimeout(() => {
+                card.style.transition = '';
+                renderStack();
+            }, 220);
+        }
+
+        function resetPile() {
+            activeOrder = cards.map((_, i) => i);
+            scatteredOrder = [];
+            renderStack();
+        }
+
+        cards.forEach((card, idx) => {
+            card.addEventListener('click', (e) => {
+                if (activeOrder[0] !== idx) return;
+                if (e.target.closest('button, input, textarea, select, a, label')) return;
+
+                tryAutoPlayOnce();
+                const dir = scatteredOrder.length % 2 === 0 ? 1 : -1;
+                scatterTopCard(idx, dir);
+            });
+        });
+
+        renderStack();
+
+        /* ==========================================
+         * 4. INTERACTIVE BIRTHDAY CAKE
+         * ========================================== */
+        let candlesBlown = false;
+
+        function blowCandles() {
+            if (candlesBlown) return;
+            candlesBlown = true;
+            tryAutoPlayOnce();
+
+            document.querySelectorAll('.candle-flame').forEach(f => f.classList.add('out'));
+            document.querySelectorAll('.smoke-puff').forEach(s => {
+                s.classList.remove('rising');
+                void s.offsetWidth;
+                s.classList.add('rising');
+            });
+
+            document.getElementById('cake-message').innerHTML =
+                'Alhamdulillah! Semoga segala doa terbaik untuk Bapak &amp; Umii diijabah oleh Allah SWT. 🤲✨';
+            document.getElementById('blow-btn').classList.add('hidden');
+            document.getElementById('relight-btn').classList.remove('hidden');
+
+            confetti({
+                particleCount: 110,
+                spread: 80,
+                origin: { y: 0.6 },
+                colors: ['#2D4A3E', '#C85A32', '#E09F3E', '#7A9E7E', '#FAF5EB']
+            });
+        }
+
+        function relightCandles() {
+            candlesBlown = false;
+            document.querySelectorAll('.candle-flame').forEach(f => f.classList.remove('out'));
+            document.querySelectorAll('.smoke-puff').forEach(s => s.classList.remove('rising'));
+            document.getElementById('cake-message').innerHTML =
+                'ini kuee nyaa paa hehehee😅😅';
+            document.getElementById('blow-btn').classList.remove('hidden');
+            document.getElementById('relight-btn').classList.add('hidden');
+        }
+
+        /* ==========================================
+         * 5. SELFIE PHOTO BOOTH & PNG DOWNLOAD
+         * ========================================== */
+        const videoEl = document.getElementById('camera-video');
+        const canvasEl = document.getElementById('selfie-canvas');
+        const placeholderEl = document.getElementById('camera-placeholder');
+        const frameOverlayEl = document.getElementById('frame-overlay');
+        const cameraErrorEl = document.getElementById('camera-error');
+
+        const startCamBtn = document.getElementById('start-cam-btn');
+        const snapBtn = document.getElementById('snap-btn');
+        const downloadBtn = document.getElementById('download-btn');
+        const retakeBtn = document.getElementById('retake-btn');
+
+        function showCameraError(msg) {
+            cameraErrorEl.textContent = msg;
+            cameraErrorEl.classList.remove('hidden');
+        }
+
+        function hideCameraError() {
+            cameraErrorEl.classList.add('hidden');
+        }
+
+        async function startCamera() {
+            hideCameraError();
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showCameraError('Maaf, browser atau perangkat ini tidak mendukung akses kamera.');
+                return;
+            }
+            try {
+                cameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'user' },
+                    audio: false
+                });
+                videoEl.srcObject = cameraStream;
+                videoEl.classList.remove('hidden');
+                canvasEl.classList.add('hidden');
+                placeholderEl.classList.add('hidden');
+                frameOverlayEl.classList.remove('hidden');
+
+                startCamBtn.classList.add('hidden');
+                snapBtn.classList.remove('hidden');
+                downloadBtn.classList.add('hidden');
+                retakeBtn.classList.add('hidden');
+            } catch (err) {
+                if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+                    showCameraError('Izin kamera ditolak. Silakan aktifkan izin kamera di browser Anda lalu coba lagi.');
+                } else {
+                    showCameraError('Kamera tidak ditemukan atau sedang dipakai aplikasi lain.');
+                }
+            }
+        }
+
+        function stopCamera() {
+            if (!cameraStream) return;
+            cameraStream.getTracks().forEach(track => track.stop());
+            cameraStream = null;
+            videoEl.srcObject = null;
+        }
+
+        function drawRoundedRect(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.lineTo(x + w - r, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            ctx.lineTo(x + w, y + h - r);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            ctx.lineTo(x + r, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            ctx.lineTo(x, y + r);
+            ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+        }
+
+        function takeSelfie() {
+            if (!videoEl.videoWidth || !videoEl.videoHeight) {
+                showCameraError('Kamera sedang memuat, silakan tunggu sebentar lalu jepret lagi.');
+                return;
+            }
+
+            const targetW = 720;
+            const targetH = 960;
+            canvasEl.width = targetW;
+            canvasEl.height = targetH;
+            const ctx = canvasEl.getContext('2d');
+
+            ctx.fillStyle = '#FFFDF8';
+            ctx.fillRect(0, 0, targetW, targetH);
+
+            ctx.save();
+            ctx.strokeStyle = 'rgba(45, 74, 62, 0.32)';
+            ctx.lineWidth = 4;
+            ctx.setLineDash([12, 10]);
+            drawRoundedRect(ctx, 14, 14, targetW - 28, targetH - 28, 22);
+            ctx.stroke();
+            ctx.restore();
+
+            const padX = 36;
+            const padTop = 36;
+            const innerW = targetW - padX * 2;
+            const innerH = targetH - 130;
+
+            ctx.save();
+            drawRoundedRect(ctx, padX, padTop, innerW, innerH, 16);
+            ctx.clip();
+
+            const vidW = videoEl.videoWidth;
+            const vidH = videoEl.videoHeight;
+            const vidRatio = vidW / vidH;
+            const boxRatio = innerW / innerH;
+            let sx = 0, sy = 0, sw = vidW, sh = vidH;
+            if (vidRatio > boxRatio) {
+                sw = vidH * boxRatio;
+                sx = (vidW - sw) / 2;
+            } else {
+                sh = vidW / boxRatio;
+                sy = (vidH - sh) / 2;
+            }
+
+            ctx.translate(targetW, 0);
+            ctx.scale(-1, 1);
+            ctx.drawImage(videoEl, sx, sy, sw, sh, padX, padTop, innerW, innerH);
+            ctx.restore();
+
+            ctx.strokeStyle = 'rgba(45, 74, 62, 0.15)';
+            ctx.lineWidth = 3;
+            drawRoundedRect(ctx, padX, padTop, innerW, innerH, 16);
+            ctx.stroke();
+
+            const palette = ['#C85A32', '#E09F3E', '#7A9E7E', '#2D4A3E'];
+            for (let i = 0; i < 16; i++) {
+                ctx.fillStyle = palette[i % palette.length];
+                const cx = padX + 24 + Math.random() * (innerW - 48);
+                const cy = i < 8 ? (padTop + 20 + Math.random() * 60) : (padTop + innerH - 80 + Math.random() * 60);
+                ctx.beginPath();
+                ctx.arc(cx, cy, Math.random() * 5 + 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            const topText = 'Barakallah fii Umrik, Bapak!';
+            ctx.font = '700 40px "Caveat", cursive';
+            const topW = ctx.measureText(topText).width + 64;
+            const topH = 62;
+            const topX = (targetW - topW) / 2;
+            const topY = padTop + 28;
+
+            ctx.save();
+            ctx.fillStyle = 'rgba(255, 253, 248, 0.96)';
+            ctx.shadowColor = 'rgba(45, 74, 62, 0.16)';
+            ctx.shadowBlur = 12;
+            drawRoundedRect(ctx, topX, topY, topW, topH, 31);
+            ctx.fill();
+            ctx.restore();
+
+            ctx.strokeStyle = '#E09F3E';
+            ctx.lineWidth = 3;
+            drawRoundedRect(ctx, topX, topY, topW, topH, 31);
+            ctx.stroke();
+
+            ctx.fillStyle = '#2D4A3E';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(topText, targetW / 2, topY + topH / 2 + 2);
+
+            ctx.font = '44px sans-serif';
+            ctx.fillText('🎈', padX + 44, padTop + 60);
+            ctx.fillText('🎉', padX + innerW - 44, padTop + 60);
+
+            ctx.fillStyle = '#2D4A3E';
+            ctx.font = '700 30px "Plus Jakarta Sans", sans-serif';
+            ctx.fillText('Sehat & Berkah Selalu 🎉', targetW / 2, targetH - 50);
+
+            stopCamera();
+            videoEl.classList.add('hidden');
+            frameOverlayEl.classList.add('hidden');
+            canvasEl.classList.remove('hidden');
+
+            snapBtn.classList.add('hidden');
+            downloadBtn.classList.remove('hidden');
+            retakeBtn.classList.remove('hidden');
+
+            confetti({
+                particleCount: 80,
+                spread: 70,
+                origin: { y: 0.65 },
+                colors: ['#2D4A3E', '#C85A32', '#E09F3E', '#7A9E7E']
+            });
+        }
+
+        function downloadSelfie() {
+            const link = document.createElement('a');
+            link.download = 'selfie-ultah-bapak.png';
+            link.href = canvasEl.toDataURL('image/png');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function retakeSelfie() {
+            startCamera();
+        }
+    </script>
+</body>
+</html>
